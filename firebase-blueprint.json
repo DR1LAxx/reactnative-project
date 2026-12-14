@@ -1,0 +1,749 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public-safe user account profile and aggregate quiz statistics (no PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Authentication user ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name shown in their dashboard.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Profile avatar URL from identity provider (empty string if absent).",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "totalQuizzes": {
+          "type": "integer",
+          "description": "Total completed quiz attempts."
+        },
+        "averageScore": {
+          "type": "number",
+          "description": "Running average quiz percentage (0 to 100)."
+        },
+        "bestScore": {
+          "type": "number",
+          "description": "Highest quiz percentage achieved (0 to 100)."
+        },
+        "savedCsvCount": {
+          "type": "integer",
+          "description": "Number of CSV files currently saved in the user library."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account was first initialized."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account profile or stats were last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "photoUrl",
+        "totalQuizzes",
+        "averageScore",
+        "bestScore",
+        "savedCsvCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated private user PII document stored under /users/{userId}/private/info.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Authentication user ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "User email address isolated from the main profile document.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when private PII info was synced."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "updatedAt"
+      ]
+    },
+    "SavedCsvFile": {
+      "title": "SavedCsvFile",
+      "description": "An uploaded Quiz or Flashcards CSV file persisted to the user's cloud library for reuse and quiz retry.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the user who uploaded and owns this CSV file.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Human-readable title derived from filename or edited by user.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Original CSV filename.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "csvType": {
+          "type": "string",
+          "description": "Detected study format of the CSV.",
+          "enum": [
+            "quiz",
+            "flashcards"
+          ]
+        },
+        "itemCount": {
+          "type": "integer",
+          "description": "Number of validated questions or flashcards in the CSV (1 to 50)."
+        },
+        "fileSizeBytes": {
+          "type": "integer",
+          "description": "UTF-8 byte size of the CSV payload."
+        },
+        "csvContent": {
+          "type": "string",
+          "description": "Full validated UTF-8 CSV text so the user can retry quizzes or open flashcards anywhere.",
+          "minLength": 5,
+          "maxLength": 250000
+        },
+        "attemptCount": {
+          "type": "integer",
+          "description": "Number of completed quiz attempts recorded for this saved CSV."
+        },
+        "bestPercentage": {
+          "type": "number",
+          "description": "Best score percentage (0 to 100) achieved on this CSV."
+        },
+        "lastScorePercentage": {
+          "type": "number",
+          "description": "Most recent score percentage (0 to 100) achieved on this CSV."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the CSV was first saved."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the CSV or its attempt stats were last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "fileName",
+        "csvType",
+        "itemCount",
+        "fileSizeBytes",
+        "csvContent",
+        "attemptCount",
+        "bestPercentage",
+        "lastScorePercentage",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "Immutable completed quiz attempt record with score breakdown, timing, and linked saved CSV ID for retry.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the user who completed the quiz attempt.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "savedCsvId": {
+          "type": "string",
+          "description": "ID of the parent SavedCsvFile in /users/{userId}/savedCsvs enabling one-click Quiz Retry.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "quizTitle": {
+          "type": "string",
+          "description": "Display title of the quiz attempted.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Filename of the CSV used for this attempt.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "totalQuestions": {
+          "type": "integer",
+          "description": "Total number of questions in the attempt (1 to 50)."
+        },
+        "correctCount": {
+          "type": "integer",
+          "description": "Count of correctly answered questions."
+        },
+        "incorrectCount": {
+          "type": "integer",
+          "description": "Count of incorrectly answered questions."
+        },
+        "unansweredCount": {
+          "type": "integer",
+          "description": "Count of unanswered questions."
+        },
+        "percentage": {
+          "type": "number",
+          "description": "Rounded accuracy score percentage (0 to 100)."
+        },
+        "elapsedMs": {
+          "type": "integer",
+          "description": "Total quiz duration in milliseconds."
+        },
+        "avgMs": {
+          "type": "number",
+          "description": "Average time spent per question in milliseconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the attempt was completed."
+        }
+      },
+      "required": [
+        "ownerId",
+        "savedCsvId",
+        "quizTitle",
+        "fileName",
+        "totalQuestions",
+        "correctCount",
+        "incorrectCount",
+        "unansweredCount",
+        "percentage",
+        "elapsedMs",
+        "avgMs",
+        "createdAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Delegated admin authorization record managed strictly by verified bootstrap owners.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the delegated admin.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Email address of the delegated admin.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "role": {
+          "type": "string",
+          "description": "Delegated administrative role.",
+          "enum": [
+            "admin"
+          ]
+        },
+        "addedByEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified owner email who granted delegated admin access.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "role",
+        "addedByEmail",
+        "createdAt"
+      ]
+    },
+    "CsvLibraryEntry": {
+      "title": "CsvLibraryEntry",
+      "description": "Shared platform CSV Library entry managed by verified bootstrap owners and readable publicly for study.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Document ID of the shared CSV library entry.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Display title shown in the CSV Library.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Sanitized original CSV filename.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional short description of the CSV contents.",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "csvType": {
+          "type": "string",
+          "description": "Detected study format of the CSV.",
+          "enum": [
+            "quiz",
+            "flashcards"
+          ]
+        },
+        "itemCount": {
+          "type": "integer",
+          "description": "Number of validated questions or flashcards in the CSV (1 to 50)."
+        },
+        "fileSizeBytes": {
+          "type": "integer",
+          "description": "UTF-8 byte size of the CSV payload (1 to 250000)."
+        },
+        "csvContent": {
+          "type": "string",
+          "description": "Full validated UTF-8 CSV text.",
+          "minLength": 5,
+          "maxLength": 250000
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether this CSV library entry is publicly readable in the shared CSV Library."
+        },
+        "uploadedByUid": {
+          "type": "string",
+          "description": "UID of the verified owner who uploaded the CSV (no PII).",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the CSV was uploaded to the shared library."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the library entry was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "fileName",
+        "description",
+        "csvType",
+        "itemCount",
+        "fileSizeBytes",
+        "csvContent",
+        "isPublic",
+        "uploadedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CsvLibraryHiddenEntry": {
+      "title": "CsvLibraryHiddenEntry",
+      "description": "Tracks built-in starter CSV IDs deleted/hidden from the shared CSV Library by a verified bootstrap owner.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Built-in CSV entry ID that was deleted from the shared library.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "isHidden": {
+          "type": "boolean",
+          "description": "Always true when hidden from the shared CSV Library."
+        },
+        "hiddenByUid": {
+          "type": "string",
+          "description": "UID of the verified owner who removed the built-in entry (no PII).",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the built-in CSV was deleted."
+        }
+      },
+      "required": [
+        "id",
+        "isHidden",
+        "hiddenByUid",
+        "createdAt"
+      ]
+    },
+    "CodingCourse": {
+      "title": "CodingCourse",
+      "description": "Interactive coding course containing ordered lessons, managed by verified admins and readable publicly when published.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Course document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Display title of the coding course.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "description": {
+          "type": "string",
+          "description": "Short summary of what students will learn.",
+          "minLength": 0,
+          "maxLength": 600
+        },
+        "language": {
+          "type": "string",
+          "description": "Programming language executed in-browser for this course.",
+          "enum": [
+            "python",
+            "javascript"
+          ]
+        },
+        "emoji": {
+          "type": "string",
+          "description": "Cover emoji displayed on the course card.",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Whether the course is visible to students and guests."
+        },
+        "lessonCount": {
+          "type": "integer",
+          "description": "Number of lessons currently in this course (0 to 500)."
+        },
+        "createdByUid": {
+          "type": "string",
+          "description": "UID of the verified admin who created the course (no PII).",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the course was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the course was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "language",
+        "emoji",
+        "published",
+        "lessonCount",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CourseLesson": {
+      "title": "CourseLesson",
+      "description": "Single ordered interactive coding lesson belonging to a CodingCourse, with Markdown explanation, worked example, coding task, and automated test cases.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Lesson document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "courseId": {
+          "type": "string",
+          "description": "Parent course document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "order": {
+          "type": "integer",
+          "description": "1-based display and unlock order within the course (1 to 500)."
+        },
+        "title": {
+          "type": "string",
+          "description": "Lesson title.",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "explanation": {
+          "type": "string",
+          "description": "Lesson explanation in basic Markdown (max 100 KB).",
+          "minLength": 1,
+          "maxLength": 100000
+        },
+        "exampleCode": {
+          "type": "string",
+          "description": "Read-only worked example code runnable in-browser (max 100 KB).",
+          "minLength": 0,
+          "maxLength": 100000
+        },
+        "task": {
+          "type": "string",
+          "description": "Prompt describing what the student must code (max 100 KB).",
+          "minLength": 1,
+          "maxLength": 100000
+        },
+        "starterCode": {
+          "type": "string",
+          "description": "Pre-filled code template in the editor (max 100 KB).",
+          "minLength": 0,
+          "maxLength": 100000
+        },
+        "functionName": {
+          "type": "string",
+          "description": "Exact identifier name of the function the student must define.",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$"
+        },
+        "testsJson": {
+          "type": "string",
+          "description": "Serialized JSON array of {args, expected} test case pairs (max 100 KB).",
+          "minLength": 2,
+          "maxLength": 100000
+        },
+        "hint": {
+          "type": "string",
+          "description": "Optional hint shown on demand (max 100 KB).",
+          "minLength": 0,
+          "maxLength": 100000
+        },
+        "solution": {
+          "type": "string",
+          "description": "Optional reference solution behind Show solution button (max 100 KB).",
+          "minLength": 0,
+          "maxLength": 100000
+        },
+        "language": {
+          "type": "string",
+          "description": "Programming language for this lesson.",
+          "enum": [
+            "python",
+            "javascript"
+          ]
+        },
+        "coursePublished": {
+          "type": "boolean",
+          "description": "Denormalized published flag matching parent course for secure list queries."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the lesson was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the lesson was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "courseId",
+        "order",
+        "title",
+        "explanation",
+        "exampleCode",
+        "task",
+        "starterCode",
+        "functionName",
+        "testsJson",
+        "hint",
+        "solution",
+        "language",
+        "coursePublished",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CourseLessonProgress": {
+      "title": "CourseLessonProgress",
+      "description": "Per-lesson coding progress for a signed-in student (completed flag, attempts count, last submitted code).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the student who owns this progress record.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "courseId": {
+          "type": "string",
+          "description": "Course document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lessonId": {
+          "type": "string",
+          "description": "Lesson document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether all automated tests for this lesson have passed."
+        },
+        "attempts": {
+          "type": "integer",
+          "description": "Number of test runs attempted on this lesson."
+        },
+        "lastCode": {
+          "type": "string",
+          "description": "Most recent code saved or submitted by the student (max 100 KB).",
+          "minLength": 0,
+          "maxLength": 100000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when progress was last saved."
+        }
+      },
+      "required": [
+        "ownerId",
+        "courseId",
+        "lessonId",
+        "completed",
+        "attempts",
+        "lastCode",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "User account profile and aggregate score statistics. Isolated to owner and verified platform owners/admins."
+    },
+    "/users/{userId}/private/{infoDocId}": {
+      "schema": {
+        "$ref": "#/entities/UserPrivateInfo"
+      },
+      "description": "Private PII subcollection (document 'info' holds verified email). Readable by owner or verified platform owners/admins."
+    },
+    "/users/{userId}/savedCsvs/{csvId}": {
+      "schema": {
+        "$ref": "#/entities/SavedCsvFile"
+      },
+      "description": "Uploaded quiz and flashcard CSV files saved by the user. Inspectable and moderatable by verified platform owners."
+    },
+    "/users/{userId}/quizAttempts/{attemptId}": {
+      "schema": {
+        "$ref": "#/entities/QuizAttempt"
+      },
+      "description": "Historical quiz attempt scores linked to a saved CSV for instant retry."
+    },
+    "/users/{userId}/courseProgress/{progressId}": {
+      "schema": {
+        "$ref": "#/entities/CourseLessonProgress"
+      },
+      "description": "Per-lesson coding course progress (completed status, attempts, last code) isolated to the owning student and platform admins."
+    },
+    "/admins/{adminId}": {
+      "schema": {
+        "$ref": "#/entities/AdminRecord"
+      },
+      "description": "Delegated admins granted access by verified bootstrap owners configured in security rules."
+    },
+    "/csvLibrary/{fileId}": {
+      "schema": {
+        "$ref": "#/entities/CsvLibraryEntry"
+      },
+      "description": "Shared platform CSV Library (Quiz and Flashcards CSVs) managed exclusively by verified bootstrap owners and readable publicly when isPublic == true."
+    },
+    "/csvLibraryHidden/{fileId}": {
+      "schema": {
+        "$ref": "#/entities/CsvLibraryHiddenEntry"
+      },
+      "description": "Built-in starter CSV IDs removed from the shared CSV Library by verified bootstrap owners."
+    },
+    "/courses/{courseId}": {
+      "schema": {
+        "$ref": "#/entities/CodingCourse"
+      },
+      "description": "Interactive coding courses managed exclusively by verified admins (role='admin' or bootstrap owner) and readable publicly when published == true."
+    },
+    "/courses/{courseId}/lessons/{lessonId}": {
+      "schema": {
+        "$ref": "#/entities/CourseLesson"
+      },
+      "description": "Ordered lessons belonging to a coding course, managed exclusively by verified admins and readable publicly when parent course is published."
+    }
+  }
+}

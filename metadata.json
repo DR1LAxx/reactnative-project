@@ -1,0 +1,6 @@
+{
+  "name": "CSV Quiz Maker",
+  "description": "Use QUIZZARD by D.L right away without an account to turn CSV files into timed quizzes or 3D flashcards, or open a free account anytime to save scores and CSVs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
